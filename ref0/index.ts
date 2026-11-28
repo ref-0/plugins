@@ -171,13 +171,17 @@ export default {
       return settled;
     };
 
-    // `text` waiting for the session's next model call. Nothing is dropped: a hook sent while any
-    // waits says so, and takes no more, so what's owed stays owed, unshown, until it went in.
+    // `text` waiting for the session's next model call, and a refusal's line, such as the
+    // reinstall a protocol mismatch asks for, which tells nothing. Nothing is dropped: a hook
+    // sent while any waits says so, and takes no more, so what's owed stays owed, unshown, until
+    // it went in.
     const queue = (session, answer) => {
-      if (answer === undefined || typeof answer.context !== 'string' || answer.context === '')
-        return;
+      if (answer === undefined) return;
 
-      session.waiting.push({ text: answer.context, tell: answer.tell });
+      if (typeof answer.context === 'string' && answer.context !== '')
+        session.waiting.push({ text: answer.context, tell: answer.tell });
+      if (typeof answer.refused === 'string' && answer.refused !== '')
+        session.waiting.push({ text: answer.refused, tell: undefined });
     };
 
     // Whether text an answer gave waits for its model call: a subagent's hooks count its root's,
