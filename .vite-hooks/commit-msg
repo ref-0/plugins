@@ -1,0 +1,3 @@
+# The commit format, as .agents/repo/commits.md says: refuses a subject that isn't
+# `type(scope): subject`. `vp config` installs it, from the root package.json's prepare script.
+ref0-workspace commit-message "$1"
