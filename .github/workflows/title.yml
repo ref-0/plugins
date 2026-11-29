@@ -1,0 +1,42 @@
+name: Title
+
+# The pull request's title in the format .agents/repo/commits.md says, since a merge takes it as
+# main's subject. The only workflow here: no install, just the package.json that names the scopes
+# and pins @ref0/workspace, and that one package from npm. An edited title starts a new run, which
+# reads the title from its event. ref0's release pushes to main with no pull request, so this never
+# sees its commit: ref0's release.yml writes that subject.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: The title follows commits.md
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # The title through env, never in the script's text.
+      - name: The title follows commits.md
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          version=$(node -p "require('./package.json').devDependencies['@ref0/workspace'] ?? ''")
+          [ -n "$version" ] || { echo "::error::package.json pins no @ref0/workspace."; exit 1; }
+          npm exec --yes --package="@ref0/workspace@$version" -- ref0-workspace commit-message --title "$TITLE"
